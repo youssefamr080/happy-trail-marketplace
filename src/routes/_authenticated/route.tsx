@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessagesSquare,
+  Receipt,
   ScanBarcode,
   Settings,
   Users,
@@ -33,6 +34,7 @@ const NAV = [
   { to: "/dashboard", label: "لوحة التحكم", short: "الرئيسية", icon: LayoutDashboard },
   { to: "/parts", label: "قطع الغيار", short: "القطع", icon: Boxes },
   { to: "/orders", label: "طلبات الشراء", short: "الطلبات", icon: ClipboardList },
+  { to: "/sales", label: "فواتير البيع", short: "البيع", icon: Receipt },
   { to: "/assistant", label: "المساعد الذكي", short: "المساعد", icon: MessagesSquare },
   { to: "/employees", label: "الموظفين والشهادات", short: "الموظفين", icon: Users },
   { to: "/settings", label: "الإعدادات", short: "الإعدادات", icon: Settings },
@@ -136,7 +138,7 @@ function AppShell() {
 
       {/* Mobile bottom nav */}
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:hidden">
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-7">
           {NAV.map((item) => (
             <Link
               key={item.to}

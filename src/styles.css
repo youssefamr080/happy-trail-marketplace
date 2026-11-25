@@ -160,3 +160,24 @@
 @utility scan-mask {
   box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ink) 55%, transparent);
 }
+
+/* Print: show only the invoice, hide the app shell and on-screen controls. */
+@media print {
+  aside,
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

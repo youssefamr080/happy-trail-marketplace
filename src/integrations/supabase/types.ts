@@ -299,6 +299,118 @@ export type Database = {
           },
         ]
       }
+      sale_invoice_lines: {
+        Row: {
+          id: string
+          invoice_id: string
+          line_total: number
+          part_id: string | null
+          part_name: string
+          part_number: string | null
+          quantity: number
+          unit: string | null
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          invoice_id: string
+          line_total?: number
+          part_id?: string | null
+          part_name: string
+          part_number?: string | null
+          quantity: number
+          unit?: string | null
+          unit_price?: number
+        }
+        Update: {
+          id?: string
+          invoice_id?: string
+          line_total?: number
+          part_id?: string | null
+          part_name?: string
+          part_number?: string | null
+          quantity?: number
+          unit?: string | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_invoice_lines_part_id_fkey"
+            columns: ["part_id"]
+            isOneToOne: false
+            referencedRelation: "parts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_invoice_lines_part_id_fkey"
+            columns: ["part_id"]
+            isOneToOne: false
+            referencedRelation: "parts_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_invoices: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number
+          discount_percent: number
+          id: string
+          invoice_number: number
+          note: string | null
+          sale_date: string
+          subtotal: number
+          total: number
+          vat_amount: number
+          vat_percent: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number
+          discount_percent?: number
+          id?: string
+          invoice_number?: number
+          note?: string | null
+          sale_date?: string
+          subtotal?: number
+          total?: number
+          vat_amount?: number
+          vat_percent?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number
+          discount_percent?: number
+          id?: string
+          invoice_number?: number
+          note?: string | null
+          sale_date?: string
+          subtotal?: number
+          total?: number
+          vat_amount?: number
+          vat_percent?: number
+        }
+        Relationships: []
+      }
       stock_movements: {
         Row: {
           balance_after: number
@@ -443,6 +555,17 @@ export type Database = {
     }
     Functions: {
       can_manage_stock: { Args: { _user_id: string }; Returns: boolean }
+      create_sale_invoice: {
+        Args: {
+          p_customer_name: string
+          p_customer_phone: string
+          p_discount_percent: number
+          p_lines: Json
+          p_note: string
+          p_vat_percent: number
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

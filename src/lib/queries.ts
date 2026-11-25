@@ -104,6 +104,23 @@ export const allRolesQuery = queryOptions({
   queryFn: () => must(supabase.from("user_roles").select("*")),
 });
 
+export const salesInvoicesQuery = queryOptions({
+  queryKey: ["sales_invoices"],
+  queryFn: () => must(supabase.from("sales_invoices").select("*").order("created_at", { ascending: false })),
+});
+
+export const salesInvoiceQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["sales_invoices", id],
+    queryFn: async () => {
+      const invoice = await mustOne(supabase.from("sales_invoices").select("*").eq("id", id).maybeSingle());
+      const lines = await must(
+        supabase.from("sale_invoice_lines").select("*").eq("invoice_id", id).order("part_name"),
+      );
+      return { invoice, lines };
+    },
+  });
+
 export async function signedUrl(path: string | null | undefined) {
   if (!path) return null;
   const { data } = await supabase.storage.from("attachments").createSignedUrl(path, 60 * 60);

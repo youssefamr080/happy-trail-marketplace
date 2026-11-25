@@ -22,6 +22,8 @@ import { Route as AuthenticatedEmployeesIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedEmployeesEmployeeIdRouteImport } from './routes/_authenticated/employees/$employeeId'
 import { Route as AuthenticatedPartsIndexRouteImport } from './routes/_authenticated/parts/index'
 import { Route as AuthenticatedPartsPartIdRouteImport } from './routes/_authenticated/parts/$partId'
+import { Route as AuthenticatedSalesIndexRouteImport } from './routes/_authenticated/sales/index'
+import { Route as AuthenticatedSalesInvoiceIdRouteImport } from './routes/_authenticated/sales/$invoiceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +92,17 @@ const AuthenticatedPartsPartIdRoute =
     path: '/parts/$partId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSalesIndexRoute = AuthenticatedSalesIndexRouteImport.update({
+  id: '/sales/',
+  path: '/sales/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSalesInvoiceIdRoute =
+  AuthenticatedSalesInvoiceIdRouteImport.update({
+    id: '/sales/$invoiceId',
+    path: '/sales/$invoiceId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -102,8 +115,10 @@ export interface FileRoutesByFullPath {
   '/api/assistant': typeof ApiAssistantRoute
   '/employees/$employeeId': typeof AuthenticatedEmployeesEmployeeIdRoute
   '/parts/$partId': typeof AuthenticatedPartsPartIdRoute
+  '/sales/$invoiceId': typeof AuthenticatedSalesInvoiceIdRoute
   '/employees/': typeof AuthenticatedEmployeesIndexRoute
   '/parts/': typeof AuthenticatedPartsIndexRoute
+  '/sales/': typeof AuthenticatedSalesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -116,8 +131,10 @@ export interface FileRoutesByTo {
   '/api/assistant': typeof ApiAssistantRoute
   '/employees/$employeeId': typeof AuthenticatedEmployeesEmployeeIdRoute
   '/parts/$partId': typeof AuthenticatedPartsPartIdRoute
+  '/sales/$invoiceId': typeof AuthenticatedSalesInvoiceIdRoute
   '/employees': typeof AuthenticatedEmployeesIndexRoute
   '/parts': typeof AuthenticatedPartsIndexRoute
+  '/sales': typeof AuthenticatedSalesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,8 +149,10 @@ export interface FileRoutesById {
   '/api/assistant': typeof ApiAssistantRoute
   '/_authenticated/employees/$employeeId': typeof AuthenticatedEmployeesEmployeeIdRoute
   '/_authenticated/parts/$partId': typeof AuthenticatedPartsPartIdRoute
+  '/_authenticated/sales/$invoiceId': typeof AuthenticatedSalesInvoiceIdRoute
   '/_authenticated/employees/': typeof AuthenticatedEmployeesIndexRoute
   '/_authenticated/parts/': typeof AuthenticatedPartsIndexRoute
+  '/_authenticated/sales/': typeof AuthenticatedSalesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -148,8 +167,10 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/employees/$employeeId'
     | '/parts/$partId'
+    | '/sales/$invoiceId'
     | '/employees/'
     | '/parts/'
+    | '/sales/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -162,8 +183,10 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/employees/$employeeId'
     | '/parts/$partId'
+    | '/sales/$invoiceId'
     | '/employees'
     | '/parts'
+    | '/sales'
   id:
     | '__root__'
     | '/'
@@ -177,8 +200,10 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/_authenticated/employees/$employeeId'
     | '/_authenticated/parts/$partId'
+    | '/_authenticated/sales/$invoiceId'
     | '/_authenticated/employees/'
     | '/_authenticated/parts/'
+    | '/_authenticated/sales/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -282,6 +307,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPartsPartIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/sales/': {
+      id: '/_authenticated/sales/'
+      path: '/sales'
+      fullPath: '/sales/'
+      preLoaderRoute: typeof AuthenticatedSalesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sales/$invoiceId': {
+      id: '/_authenticated/sales/$invoiceId'
+      path: '/sales/$invoiceId'
+      fullPath: '/sales/$invoiceId'
+      preLoaderRoute: typeof AuthenticatedSalesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -292,8 +331,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedEmployeesEmployeeIdRoute: typeof AuthenticatedEmployeesEmployeeIdRoute
   AuthenticatedPartsPartIdRoute: typeof AuthenticatedPartsPartIdRoute
+  AuthenticatedSalesInvoiceIdRoute: typeof AuthenticatedSalesInvoiceIdRoute
   AuthenticatedEmployeesIndexRoute: typeof AuthenticatedEmployeesIndexRoute
   AuthenticatedPartsIndexRoute: typeof AuthenticatedPartsIndexRoute
+  AuthenticatedSalesIndexRoute: typeof AuthenticatedSalesIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -303,8 +344,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedEmployeesEmployeeIdRoute: AuthenticatedEmployeesEmployeeIdRoute,
   AuthenticatedPartsPartIdRoute: AuthenticatedPartsPartIdRoute,
+  AuthenticatedSalesInvoiceIdRoute: AuthenticatedSalesInvoiceIdRoute,
   AuthenticatedEmployeesIndexRoute: AuthenticatedEmployeesIndexRoute,
   AuthenticatedPartsIndexRoute: AuthenticatedPartsIndexRoute,
+  AuthenticatedSalesIndexRoute: AuthenticatedSalesIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
