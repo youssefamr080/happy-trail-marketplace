@@ -555,6 +555,31 @@ export type Database = {
     }
     Functions: {
       can_manage_stock: { Args: { _user_id: string }; Returns: boolean }
+      create_part_with_opening_balance: {
+        Args: {
+          p_auto_reorder?: boolean
+          p_barcode?: string
+          p_category?: string
+          p_currency?: string
+          p_description?: string
+          p_expected_monthly_consumption?: number
+          p_foreign_price?: number
+          p_image_path?: string
+          p_lead_time_days?: number
+          p_name: string
+          p_opening_quantity?: number
+          p_origin_country?: string
+          p_part_number: string
+          p_reorder_level?: number
+          p_shelf?: string
+          p_source_type?: string
+          p_supplier_name?: string
+          p_supplier_phone?: string
+          p_unit?: string
+          p_warehouse?: string
+        }
+        Returns: string
+      }
       create_sale_invoice: {
         Args: {
           p_customer_name: string
@@ -573,6 +598,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_team_member: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "storekeeper" | "viewer"

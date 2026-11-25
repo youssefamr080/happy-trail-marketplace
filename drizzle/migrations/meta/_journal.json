@@ -8,6 +8,20 @@
       "when": 1795634497349,
       "tag": "0000_create_sales_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795636088144,
+      "tag": "0001_harden_rls_atomic_parts_invoice_precision_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795636136864,
+      "tag": "0002_revoke_anon_execute_on_security_definer_functions",
+      "breakpoints": true
     }
   ]
 }
