@@ -12,11 +12,11 @@
 - [x] Phone number + OTP (SMS) sign-in
 - [x] AI-generated product photo per part; show on part pages, purchase orders and issue screen
 - [x] AI across the whole app: chat assistant, invoice reading, purchase suggestions, daily smart summary
+- [x] Cashier-style sales invoice: scan/select parts, customer, VAT % (default 14) + discount %, print/download, deducts stock via the ledger
 
 ## Open (Phase 1)
 - [ ] Employee folder polish: show photo avatar in the list + profile, and "download all as one PDF" (AI cert reading + photo upload are done; pdf-lib is installed but unused)
 - [ ] Barcode scan session for in/out of warehouse: scan many items, +/- quantities
-- [ ] Cashier-style sales invoice: scan parts, customer name, sale prices, total, deduct stock, print/download invoice; editable VAT % (default 14%, optional) and discount %
 - [ ] Review Google / AI search appearance, fix issues, report realistic ranking opportunities (needs publishing first)
 - [ ] Connect Shopify so catalog, cart, checkout and orders run through Shopify
 
