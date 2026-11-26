@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchInvoiceLine, parseQty, suggestReorder, type ReorderPart } from "@/lib/ai-insights";
+import { matchInvoiceLine, matchInvoiceLinesToOrders, parseQty, suggestReorder, type ReorderPart } from "@/lib/ai-insights";
 
 const base: ReorderPart = {
   id: "p1",
@@ -76,5 +76,40 @@ describe("parseQty", () => {
   it("rejects zero and empty", () => {
     expect(parseQty("0")).toBeNull();
     expect(parseQty("")).toBeNull();
+  });
+});
+
+describe("matchInvoiceLinesToOrders", () => {
+  const parts = [{ id: "a", name: "فلتر زيت", part_number: "OF-100", barcode: null }];
+
+  it("assigns an open purchase order to at most one invoice line when the same part repeats", () => {
+    const orders = [{ id: "po-1", order_number: 10, part_id: "a", quantity: 5 }];
+    const lines = matchInvoiceLinesToOrders(
+      [
+        { description: "فلتر زيت", part_number: "OF-100", quantity: "3", unit: "قطعة" },
+        { description: "فلتر زيت", part_number: "OF-100", quantity: "2", unit: "قطعة" },
+      ],
+      parts,
+      orders,
+    );
+    expect(lines[0]?.openOrder?.id).toBe("po-1");
+    expect(lines[1]?.openOrder).toBeNull();
+  });
+
+  it("assigns distinct open purchase orders when multiple exist for the same part", () => {
+    const orders = [
+      { id: "po-1", order_number: 10, part_id: "a", quantity: 5 },
+      { id: "po-2", order_number: 11, part_id: "a", quantity: 4 },
+    ];
+    const lines = matchInvoiceLinesToOrders(
+      [
+        { description: "فلتر زيت", part_number: "OF-100", quantity: "5", unit: "قطعة" },
+        { description: "فلتر زيت", part_number: "OF-100", quantity: "4", unit: "قطعة" },
+      ],
+      parts,
+      orders,
+    );
+    expect(lines[0]?.openOrder?.id).toBe("po-1");
+    expect(lines[1]?.openOrder?.id).toBe("po-2");
   });
 });

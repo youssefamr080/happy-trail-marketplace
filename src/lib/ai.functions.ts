@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { HISTORY_DAYS, matchInvoiceLine, parseQty, sortSuggestions, suggestReorder, type ReorderSuggestion } from "@/lib/ai-insights";
+import { HISTORY_DAYS, matchInvoiceLinesToOrders, sortSuggestions, suggestReorder, type ReorderSuggestion } from "@/lib/ai-insights";
 import { matchCertType, normalizeCertDate } from "@/lib/certificate-parse";
 
 const BRIEF_INSTRUCTIONS = `إنت مساعد مخزن قطع غيار في شركة مصرية. اكتب ملخص النهارده بالعامية المصرية لمدير المخزن من البيانات اللي هتتبعتلك بس.
@@ -18,10 +18,10 @@ export const getDailyBrief = createServerFn({ method: "POST" })
     const { warehouseSnapshot, askText, aiErrorMessage } = await import("@/lib/ai.server");
     const snapshot = await warehouseSnapshot(context.supabase);
     try {
-      const text = await askText(BRIEF_INSTRUCTIONS, snapshot);
-      return { text, error: null as string | null, generatedAt: new Date().toISOString() };
+      const text = await askText(BRIEF_INSTRUCTIONS, snapshot.text);
+      return { text, truncated: snapshot.truncated, error: null as string | null, generatedAt: new Date().toISOString() };
     } catch (err) {
-      return { text: "", error: aiErrorMessage(err), generatedAt: new Date().toISOString() };
+      return { text: "", truncated: snapshot.truncated, error: aiErrorMessage(err), generatedAt: new Date().toISOString() };
     }
   });
 
@@ -35,10 +35,11 @@ export const getReorderSuggestions = createServerFn({ method: "POST" })
       supabase
         .from("parts_view")
         .select("id, name, part_number, unit, quantity, effective_reorder_level, lead_time_days, source_type, expected_monthly_consumption, supplier_name, image_path"),
-      supabase.from("stock_movements").select("part_id, quantity_change").eq("movement_type", "issue").gte("movement_date", since).limit(10000),
+      supabase.from("stock_movements").select("part_id, quantity_change", { count: "exact" }).eq("movement_type", "issue").gte("movement_date", since).limit(10000),
       supabase.from("purchase_orders").select("part_id, quantity").neq("status", "received"),
     ]);
     for (const r of [parts, issues, orders]) if (r.error) throw new Error(r.error.message);
+    const truncated = (issues.count ?? 0) > (issues.data?.length ?? 0);
 
     const issued = new Map<string, number>();
     for (const m of issues.data ?? []) issued.set(m.part_id, (issued.get(m.part_id) ?? 0) + Math.abs(m.quantity_change));
@@ -68,7 +69,7 @@ export const getReorderSuggestions = createServerFn({ method: "POST" })
       if (s) list.push(s);
     }
     const suggestions = sortSuggestions(list);
-    if (suggestions.length === 0) return { suggestions, notes: {} as Record<string, string>, summary: "", error: null as string | null };
+    if (suggestions.length === 0) return { suggestions, notes: {} as Record<string, string>, summary: "", truncated, error: null as string | null };
 
     const { askJson, aiErrorMessage } = await import("@/lib/ai.server");
     const top = suggestions.slice(0, 40);
@@ -117,9 +118,9 @@ export const getReorderSuggestions = createServerFn({ method: "POST" })
       });
       const notes: Record<string, string> = {};
       for (const n of ai.notes ?? []) if (n.partId) notes[n.partId] = n.note;
-      return { suggestions, notes, summary: ai.summary ?? "", error: null as string | null };
+      return { suggestions, notes, summary: ai.summary ?? "", truncated, error: null as string | null };
     } catch (err) {
-      return { suggestions, notes: {} as Record<string, string>, summary: "", error: aiErrorMessage(err) };
+      return { suggestions, notes: {} as Record<string, string>, summary: "", truncated, error: aiErrorMessage(err) };
     }
   });
 
@@ -188,19 +189,7 @@ export const readInvoice = createServerFn({ method: "POST" })
     if (pErr) throw new Error(pErr.message);
     if (oErr) throw new Error(oErr.message);
 
-    const lines = (read.lines ?? []).map((l, i) => {
-      const part = matchInvoiceLine(l, parts ?? []);
-      const po = part ? (orders ?? []).find((o) => o.part_id === part.id) : undefined;
-      return {
-        key: String(i),
-        description: l.description,
-        part_number: l.part_number,
-        quantity: parseQty(l.quantity),
-        unit: l.unit,
-        partId: part?.id ?? null,
-        openOrder: po ? { id: po.id, order_number: po.order_number, quantity: po.quantity } : null,
-      };
-    });
+    const lines = matchInvoiceLinesToOrders(read.lines ?? [], parts ?? [], orders ?? []);
     return {
       supplier: read.supplier ?? "",
       invoice_number: read.invoice_number ?? "",

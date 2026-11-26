@@ -61,7 +61,7 @@ export const Route = createFileRoute("/api/assistant")({
               const events = await streamResponse(
                 {
                   model: TEXT_MODEL,
-                  instructions: `${INSTRUCTIONS}\n\n# بيانات المخزن الحالية\n${snapshot}`,
+                  instructions: `${INSTRUCTIONS}\n\n# بيانات المخزن الحالية\n${snapshot.text}`,
                   input: parsed.data.messages.map((m) => ({ role: m.role, content: m.content })),
                 },
                 { signal: request.signal },

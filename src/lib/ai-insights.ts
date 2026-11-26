@@ -143,3 +143,43 @@ export function parseQty(raw: unknown): number | null {
   const n = Number(m[0].replace(",", "."));
   return n > 0 ? n : null;
 }
+
+export type OpenPurchaseOrder = {
+  id: string;
+  order_number: number;
+  part_id: string;
+  quantity: number;
+};
+
+export type RawInvoiceLine = {
+  description: string;
+  part_number: string;
+  quantity: string | number;
+  unit: string;
+};
+
+/**
+ * Matches each extracted supplier invoice line to a part and at most one open purchase order.
+ * Each open PO is consumed at most once so multiple lines for the same part never update the same PO twice.
+ */
+export function matchInvoiceLinesToOrders<T extends MatchablePart>(
+  rawLines: RawInvoiceLine[],
+  parts: T[],
+  orders: OpenPurchaseOrder[],
+) {
+  const usedOrderIds = new Set<string>();
+  return rawLines.map((l, i) => {
+    const part = matchInvoiceLine(l, parts);
+    const po = part ? orders.find((o) => o.part_id === part.id && !usedOrderIds.has(o.id)) : undefined;
+    if (po) usedOrderIds.add(po.id);
+    return {
+      key: String(i),
+      description: l.description,
+      part_number: l.part_number,
+      quantity: parseQty(l.quantity),
+      unit: l.unit,
+      partId: part?.id ?? null,
+      openOrder: po ? { id: po.id, order_number: po.order_number, quantity: po.quantity } : null,
+    };
+  });
+}

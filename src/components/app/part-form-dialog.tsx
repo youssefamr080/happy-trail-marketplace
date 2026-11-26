@@ -124,22 +124,33 @@ export function PartFormDialog({
         if (error) throw error;
         toast.success("تم حفظ التعديلات");
       } else {
-        const { data, error } = await supabase
-          .from("parts")
-          .insert({ ...payload, quantity: 0 })
-          .select("id")
-          .single();
-        if (error) throw error;
         const opening = Number(f.quantity || 0);
-        if (opening > 0) {
-          const { error: mErr } = await supabase.from("stock_movements").insert({
-            part_id: data.id,
-            movement_type: "receive",
-            entered_quantity: opening,
-            reference: "رصيد افتتاحي",
-          });
-          if (mErr) throw mErr;
+        if (!Number.isFinite(opening) || opening < 0) {
+          throw new Error("الكمية الافتتاحية لازم تكون صفر أو أكبر");
         }
+        const { error } = await supabase.rpc("create_part_with_opening_balance", {
+          p_part_number: payload.part_number,
+          p_name: payload.name,
+          p_unit: payload.unit,
+          p_reorder_level: payload.reorder_level,
+          p_source_type: payload.source_type,
+          p_expected_monthly_consumption: payload.expected_monthly_consumption,
+          p_auto_reorder: payload.auto_reorder,
+          p_opening_quantity: opening,
+          ...(payload.barcode ? { p_barcode: payload.barcode } : {}),
+          ...(payload.description ? { p_description: payload.description } : {}),
+          ...(payload.category ? { p_category: payload.category } : {}),
+          ...(payload.warehouse ? { p_warehouse: payload.warehouse } : {}),
+          ...(payload.shelf ? { p_shelf: payload.shelf } : {}),
+          ...(payload.supplier_name ? { p_supplier_name: payload.supplier_name } : {}),
+          ...(payload.supplier_phone ? { p_supplier_phone: payload.supplier_phone } : {}),
+          ...(payload.origin_country ? { p_origin_country: payload.origin_country } : {}),
+          ...(payload.lead_time_days != null ? { p_lead_time_days: payload.lead_time_days } : {}),
+          ...(payload.foreign_price != null ? { p_foreign_price: payload.foreign_price } : {}),
+          ...(payload.currency ? { p_currency: payload.currency } : {}),
+          ...(image_path ? { p_image_path: image_path } : {}),
+        });
+        if (error) throw error;
         toast.success("تمت إضافة قطعة الغيار");
         setF(blank);
       }

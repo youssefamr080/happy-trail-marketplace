@@ -9,7 +9,7 @@ import { Panel } from "@/components/app/ui-bits";
 import { getDailyBrief } from "@/lib/ai.functions";
 import { errorMessage, todayISO } from "@/lib/format";
 
-type Brief = { text: string; generatedAt: string };
+type Brief = { text: string; generatedAt: string; truncated?: string[] };
 const key = (userId: string) => `estore.brief.${userId}.${todayISO()}`;
 
 /** AI summary of today's most urgent issues; generated once a day per user in this browser, refreshable. */
@@ -28,7 +28,7 @@ export function DailyBrief({ userId }: { userId: string }) {
         setError(res.error);
         return;
       }
-      const b = { text: res.text, generatedAt: res.generatedAt };
+      const b = { text: res.text, generatedAt: res.generatedAt, truncated: res.truncated };
       setBrief(b);
       localStorage.setItem(key(userId), JSON.stringify(b));
     } catch (e) {
@@ -75,6 +75,11 @@ export function DailyBrief({ userId }: { userId: string }) {
         {busy && !brief && <Shimmer>بيراجع المخزن والشهادات...</Shimmer>}
         {error && <p className="text-destructive">{error}</p>}
         {brief && <MessageResponse>{brief.text}</MessageResponse>}
+        {brief?.truncated && brief.truncated.length > 0 && (
+          <p className="mt-2 rounded-md bg-warning-soft px-3 py-1.5 text-xs text-warning-foreground">
+            تنبيه: الملخص اعتمد على بيانات جزئية لتجاوز الحد: {brief.truncated.join("، ")}.
+          </p>
+        )}
       </div>
     </Panel>
   );

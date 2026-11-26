@@ -92,38 +92,46 @@ export function fileContent(base64: string, mimeType: string, filename: string):
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+export type SnapshotResult = { text: string; truncated: string[] };
+
 /**
  * A compact, current text snapshot of the warehouse and certificates, read with the caller's own
  * permissions (RLS). Used as grounding for the assistant and the daily summary.
  */
-export async function warehouseSnapshot(supabase: Db): Promise<string> {
+export async function warehouseSnapshot(supabase: Db): Promise<SnapshotResult> {
   const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const [parts, certs, orders, moves, settings] = await Promise.all([
     supabase
       .from("parts_view")
-      .select("id, name, part_number, quantity, unit, stock_status, effective_reorder_level, source_type, supplier_name, warehouse, shelf, lead_time_days, category")
+      .select("id, name, part_number, quantity, unit, stock_status, effective_reorder_level, source_type, supplier_name, warehouse, shelf, lead_time_days, category", { count: "exact" })
       .order("name")
       .limit(600),
     supabase
       .from("certificates_view")
-      .select("employee_name, type_name, expiry_date, days_left, status, certificate_number")
+      .select("employee_name, type_name, expiry_date, days_left, status, certificate_number", { count: "exact" })
       .order("expiry_date")
       .limit(600),
     supabase
       .from("purchase_orders")
-      .select("order_number, part_id, quantity, status, supplier, created_at")
+      .select("order_number, part_id, quantity, status, supplier, created_at", { count: "exact" })
       .neq("status", "received")
       .order("created_at", { ascending: false })
       .limit(200),
     supabase
       .from("stock_movements")
-      .select("part_id, movement_type, quantity_change, movement_date, reference")
+      .select("part_id, movement_type, quantity_change, movement_date, reference", { count: "exact" })
       .gte("movement_date", since)
       .order("movement_date", { ascending: false })
       .limit(1500),
     supabase.from("app_settings").select("cert_warning_days").eq("id", 1).maybeSingle(),
   ]);
   for (const r of [parts, certs, orders, moves]) if (r.error) throw new Error(r.error.message);
+
+  const truncated: string[] = [];
+  if ((parts.count ?? 0) > (parts.data?.length ?? 0)) truncated.push(`قطع الغيار (${parts.data?.length} من ${parts.count})`);
+  if ((certs.count ?? 0) > (certs.data?.length ?? 0)) truncated.push(`الشهادات (${certs.data?.length} من ${certs.count})`);
+  if ((orders.count ?? 0) > (orders.data?.length ?? 0)) truncated.push(`طلبات الشراء (${orders.data?.length} من ${orders.count})`);
+  if ((moves.count ?? 0) > (moves.data?.length ?? 0)) truncated.push(`حركات آخر 30 يوم (${moves.data?.length} من ${moves.count})`);
 
   const nameOf = new Map((parts.data ?? []).map((p) => [p.id, p.name]));
   const usage = new Map<string, { issued: number; received: number }>();
@@ -138,6 +146,9 @@ export async function warehouseSnapshot(supabase: Db): Promise<string> {
   const lines: string[] = [];
   lines.push(`تاريخ النهارده: ${today()}`);
   lines.push(`الشهادة تعتبر "قربت تنتهي" لو فاضل عليها ${settings.data?.cert_warning_days ?? 60} يوم أو أقل.`);
+  if (truncated.length > 0) {
+    lines.push(`تنبيه: البيانات التالية جزئية لتجاوز الحد: ${truncated.join("، ")}.`);
+  }
   lines.push("");
   lines.push(`## قطع الغيار (${parts.data?.length ?? 0})`);
   lines.push("الاسم | الكود | الرصيد | الحالة | حد الطلب | محلي/مستورد | المورد | المكان | مدة التوريد بالأيام | المصروف آخر 30 يوم | المستلم آخر 30 يوم");
@@ -170,5 +181,5 @@ export async function warehouseSnapshot(supabase: Db): Promise<string> {
   for (const o of orders.data ?? []) {
     lines.push(`#${o.order_number} | ${nameOf.get(o.part_id) ?? "-"} | ${o.quantity} | ${o.status === "ordered" ? "تم الطلب" : "مطلوب"} | ${o.supplier ?? "-"} | ${o.created_at.slice(0, 10)}`);
   }
-  return lines.join("\n");
+  return { text: lines.join("\n"), truncated };
 }

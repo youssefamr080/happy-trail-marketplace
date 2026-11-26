@@ -46,12 +46,23 @@ export const createAppUser = createServerFn({ method: "POST" })
       throw new Error(msg || "ماقدرناش نضيف المستخدم");
     }
     const userId = created.user.id;
-    // The signup trigger gives a default role; replace it with the chosen one.
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
-    const { error: roleErr } = await supabaseAdmin.from("user_roles").insert({ user_id: userId, role: data.role });
-    if (roleErr) throw new Error(roleErr.message);
-    await supabaseAdmin.from("profiles").update({ full_name: data.full_name, phone }).eq("id", userId);
-    return { id: userId };
+    try {
+      // The signup trigger gives a default role; replace it with the chosen one.
+      const { error: delRoleErr } = await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
+      if (delRoleErr) throw new Error(delRoleErr.message);
+      const { error: roleErr } = await supabaseAdmin.from("user_roles").insert({ user_id: userId, role: data.role });
+      if (roleErr) throw new Error(roleErr.message);
+      const { error: profErr } = await supabaseAdmin
+        .from("profiles")
+        .update({ full_name: data.full_name, phone })
+        .eq("id", userId);
+      if (profErr) throw new Error(profErr.message);
+      return { id: userId };
+    } catch (setupErr) {
+      // Roll back the auth user so a failed setup never leaves an orphan or incomplete account.
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      throw setupErr;
+    }
   });
 
 export const deleteAppUser = createServerFn({ method: "POST" })

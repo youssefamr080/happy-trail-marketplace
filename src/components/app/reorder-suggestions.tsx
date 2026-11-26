@@ -57,6 +57,11 @@ export function ReorderSuggestions({ canOrder }: { canOrder: boolean }) {
       {error && <p className="px-4 py-3 text-sm text-destructive">{error}</p>}
       {data && (
         <div>
+          {data.truncated && (
+            <p className="border-b bg-warning-soft px-4 py-2 text-xs text-warning-foreground">
+              تنبيه: حركات الصرف آخر 3 شهور أكتر من 10,000 حركة، فالحساب اعتمد على أحدث 10,000 حركة بس.
+            </p>
+          )}
           {data.summary && <p className="border-b bg-muted/40 px-4 py-3 text-sm leading-relaxed">{data.summary}</p>}
           {data.error && <p className="border-b px-4 py-2 text-xs text-muted-foreground">الكميات محسوبة، بس الشرح مش متاح: {data.error}</p>}
           {data.suggestions.length === 0 ? (

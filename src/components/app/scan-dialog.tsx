@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, ExternalLink, Keyboard, PackagePlus, RotateCcw, SearchX } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, ExternalLink, Keyboard, Loader2, PackagePlus, RotateCcw, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -20,10 +20,10 @@ export function ScanDialog({ trigger }: { trigger: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [manual, setManual] = useState("");
-  const { data: parts = [] } = useQuery({ ...partsQuery, enabled: open });
+  const { data: parts = [], isPending, isError, refetch } = useQuery({ ...partsQuery, enabled: open });
   const { canManageStock } = useCurrentUser();
 
-  const part = code ? findPartByCode(parts, code) : undefined;
+  const part = code && !isPending && !isError ? findPartByCode(parts, code) : undefined;
   const categories = Array.from(new Set(parts.map((p) => p.category).filter(Boolean) as string[]));
 
   function reset() {
@@ -112,7 +112,29 @@ export function ScanDialog({ trigger }: { trigger: ReactNode }) {
           </div>
         )}
 
-        {code && !part && (
+        {code && isPending && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border p-6 text-center">
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+            <p className="text-sm font-medium">جاري تحميل بيانات القطع...</p>
+            <p className="font-mono text-xs text-muted-foreground" dir="ltr">{code}</p>
+          </div>
+        )}
+
+        {code && isError && (
+          <div className="grid gap-4 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-destructive/40 bg-danger-soft/40 p-5">
+              <AlertTriangle className="size-7 text-destructive" />
+              <p className="font-medium">ماقدرناش نحمّل قائمة القطع</p>
+              <p className="text-xs text-muted-foreground">اتأكد من الاتصال وجرّب تاني قبل ما تضيف قطعة جديدة.</p>
+            </div>
+            <div className="flex gap-2">
+              <Button className="flex-1" onClick={() => void refetch()}>إعادة المحاولة</Button>
+              <Button variant="outline" className="flex-1" onClick={reset}><RotateCcw /> مسح تاني</Button>
+            </div>
+          </div>
+        )}
+
+        {code && !isPending && !isError && !part && (
           <div className="grid gap-4 text-center">
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-5">
               <SearchX className="size-7 text-muted-foreground" />

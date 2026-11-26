@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSaleTotals, round2 } from "@/lib/sales-math";
+import { computeLineTotal, computeSaleTotals, round2, validateSaleInvoice } from "@/lib/sales-math";
 
 describe("round2", () => {
   it("keeps 2-decimal money and fixes float drift", () => {
@@ -55,5 +55,60 @@ describe("computeSaleTotals", () => {
     );
     expect(t.subtotal).toBe(37.5);
     expect(t.total).toBe(37.5);
+  });
+
+  it("rounds unit price and quantity to 2 decimals before multiplying so stored values reconcile", () => {
+    // 3 × round2(0.335) = 3 × 0.34 = 1.02 (not 1.01)
+    expect(computeLineTotal(3, 0.335)).toBe(1.02);
+    const t = computeSaleTotals([{ quantity: 3, unit_price: 0.335 }], 0, 0);
+    expect(t.subtotal).toBe(1.02);
+    expect(t.total).toBe(1.02);
+  });
+});
+
+describe("validateSaleInvoice", () => {
+  const validLine = { part_id: "p1", quantity: 2, unit_price: 50, stock: 5, unit: "قطعة" };
+
+  it("accepts valid lines, VAT, and discount", () => {
+    const res = validateSaleInvoice({ lines: [validLine], vatOn: true, vatPercent: 14, discountPercent: 10 });
+    expect(res.valid).toBe(true);
+    expect(res.lineErrors).toEqual({});
+    expect(res.vatError).toBeNull();
+    expect(res.discountError).toBeNull();
+  });
+
+  it("rejects negative unit price and over-stock quantity", () => {
+    const res = validateSaleInvoice({
+      lines: [{ ...validLine, quantity: 6, unit_price: -5 }],
+      vatOn: true,
+      vatPercent: 14,
+      discountPercent: 0,
+    });
+    expect(res.valid).toBe(false);
+    expect(res.lineErrors["p1"]?.quantity).toBeDefined();
+    expect(res.lineErrors["p1"]?.unit_price).toBeDefined();
+  });
+
+  it("rejects out-of-range VAT (when enabled) and discount", () => {
+    const res = validateSaleInvoice({
+      lines: [validLine],
+      vatOn: true,
+      vatPercent: 120,
+      discountPercent: -1,
+    });
+    expect(res.valid).toBe(false);
+    expect(res.vatError).not.toBeNull();
+    expect(res.discountError).not.toBeNull();
+  });
+
+  it("ignores VAT bounds when VAT is toggled off", () => {
+    const res = validateSaleInvoice({
+      lines: [validLine],
+      vatOn: false,
+      vatPercent: 150,
+      discountPercent: 0,
+    });
+    expect(res.valid).toBe(true);
+    expect(res.vatError).toBeNull();
   });
 });
