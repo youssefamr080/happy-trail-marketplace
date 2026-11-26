@@ -31,9 +31,10 @@ use the editor.
 
 ## Project rules
 - Stock quantity changes only through `stock_movements` inserts; a DB trigger updates `parts.quantity` and blocks over-issuing — keeps the ledger and balance consistent.
+- New parts with an opening balance are created atomically via `create_part_with_opening_balance` so a failed opening movement never leaves an orphan part at zero.
 - Receiving a purchase order is a DB trigger that inserts a receive movement — never add stock from client code separately.
 - Sales invoices deduct stock through the `create_sale_invoice` SQL function (one `issue` movement per line); never write `parts.quantity` or `sale_invoice_lines` from client code, and never trust client totals — the function recomputes them.
 - Stock/certificate status is derived in SQL views (`parts_view`, `certificates_view`), not stored — always current, no cron needed; `src/lib/alerts.ts` mirrors the rules for UI and tests.
-- Roles live in `user_roles` (admin / storekeeper / viewer) checked by `has_role` / `can_manage_stock` in RLS; first signup becomes admin.
+- Roles live in `user_roles` (admin / storekeeper / viewer) checked by `has_role` / `can_manage_stock` / `is_team_member` in RLS; first signup becomes admin, profiles are self-or-admin, and app_settings are admin-only.
 - Files go to the private `attachments` bucket under `parts/` or `certificates/`, opened via signed URLs.
 - UI is RTL Arabic: use logical spacing utilities (`ps-`, `pe-`, `start-`, `end-`, `text-start`) rather than left/right.
