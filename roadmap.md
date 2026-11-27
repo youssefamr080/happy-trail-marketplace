@@ -14,6 +14,9 @@
 - [x] AI across the whole app: chat assistant, invoice reading, purchase suggestions, daily smart summary
 - [x] Cashier-style sales invoice: scan/select parts, customer, VAT % (default 14) + discount %, print/download, deducts stock via the ledger
 - [x] Protected immutable owner admin account (`sapet1980@gmail.com`) + Fingerprint / Face ID (WebAuthn Passkey) sign-in
+- [x] Per-item variable discount % on sales invoices (cart, summary, DB calculation, print view)
+- [ ] Employee certificates as PDF or Word (.docx/.doc) with deep search outside and inside file contents
+- [ ] In-app notepad & reminders (with optional day/date or without date)
 
 ## Open (Phase 1)
 - [ ] Employee folder polish: show photo avatar in the list + profile, and "download all as one PDF" (AI cert reading + photo upload are done; pdf-lib is installed but unused)

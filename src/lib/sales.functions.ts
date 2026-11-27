@@ -7,6 +7,7 @@ const lineSchema = z.object({
   part_id: z.string().uuid(),
   quantity: z.number().finite().positive(),
   unit_price: z.number().finite().min(0),
+  discount_percent: z.number().finite().min(0).max(100).default(0),
 });
 
 const inputSchema = z.object({
@@ -45,6 +46,7 @@ export const createSaleInvoice = createServerFn({ method: "POST" })
         part_id: l.part_id,
         quantity: round2(l.quantity),
         unit_price: round2(l.unit_price),
+        discount_percent: round2(l.discount_percent),
       })),
     });
     if (error) throw new Error(error.message);

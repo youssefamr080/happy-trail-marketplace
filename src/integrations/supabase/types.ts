@@ -63,6 +63,8 @@ export type Database = {
           created_at: string
           employee_id: string
           expiry_date: string
+          extracted_text: string | null
+          file_name: string | null
           file_path: string | null
           id: string
           issue_date: string | null
@@ -74,6 +76,8 @@ export type Database = {
           created_at?: string
           employee_id: string
           expiry_date: string
+          extracted_text?: string | null
+          file_name?: string | null
           file_path?: string | null
           id?: string
           issue_date?: string | null
@@ -85,6 +89,8 @@ export type Database = {
           created_at?: string
           employee_id?: string
           expiry_date?: string
+          extracted_text?: string | null
+          file_name?: string | null
           file_path?: string | null
           id?: string
           issue_date?: string | null
@@ -378,6 +384,8 @@ export type Database = {
       }
       sale_invoice_lines: {
         Row: {
+          discount_amount: number
+          discount_percent: number
           id: string
           invoice_id: string
           line_total: number
@@ -389,6 +397,8 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          discount_amount?: number
+          discount_percent?: number
           id?: string
           invoice_id: string
           line_total?: number
@@ -400,6 +410,8 @@ export type Database = {
           unit_price?: number
         }
         Update: {
+          discount_amount?: number
+          discount_percent?: number
           id?: string
           invoice_id?: string
           line_total?: number
@@ -575,6 +587,8 @@ export type Database = {
           employee_job_title: string | null
           employee_name: string | null
           expiry_date: string | null
+          extracted_text: string | null
+          file_name: string | null
           file_path: string | null
           id: string | null
           issue_date: string | null

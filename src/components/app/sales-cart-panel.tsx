@@ -7,7 +7,7 @@ import { EmptyState, Field, Panel } from "@/components/app/ui-bits";
 import { BarcodeScanner } from "@/components/app/barcode-scanner";
 import { PartPhoto } from "@/components/app/part-photo";
 import { findPartByCode } from "@/lib/barcode";
-import { computeLineTotal, type SaleValidationResult } from "@/lib/sales-math";
+import { computeLineBreakdown, type SaleValidationResult } from "@/lib/sales-math";
 import { fmtNum } from "@/lib/format";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -21,6 +21,7 @@ export type CartLine = {
   stock: number;
   quantity: number;
   unit_price: number;
+  discount_percent: number;
   image_path: string | null;
 };
 
@@ -153,6 +154,7 @@ export function SalesCartPanel({
         <Panel className="divide-y">
           {cart.map((l) => {
             const err = lineErrors[l.part_id];
+            const lineCalc = computeLineBreakdown(l.quantity, l.unit_price, l.discount_percent);
             return (
               <div key={l.part_id} className="p-3">
                 <div className="flex items-start gap-3">
@@ -167,7 +169,7 @@ export function SalesCartPanel({
                     <Trash2 className="text-destructive" />
                   </Button>
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
                   <Field label="الكمية" htmlFor={`q-${l.part_id}`} className="col-span-1">
                     <Input
                       id={`q-${l.part_id}`}
@@ -192,9 +194,27 @@ export function SalesCartPanel({
                       className="h-9"
                     />
                   </Field>
+                  <Field label="خصم الصنف %" htmlFor={`d-${l.part_id}`} className="col-span-1">
+                    <Input
+                      id={`d-${l.part_id}`}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      value={String(l.discount_percent)}
+                      onChange={(e) => onUpdate(l.part_id, { discount_percent: Number(e.target.value) })}
+                      aria-invalid={Boolean(err?.discount_percent)}
+                      className="h-9"
+                    />
+                  </Field>
                   <div className="flex flex-col items-end justify-end gap-1 pb-1">
                     <span className="text-xs text-muted-foreground">الإجمالي</span>
-                    <span className="num font-semibold">{fmtNum(computeLineTotal(l.quantity, l.unit_price))} ج.م</span>
+                    <span className="num font-semibold">{fmtNum(lineCalc.total)} ج.م</span>
+                    {lineCalc.discount_amount > 0 && (
+                      <span className="num text-[11px] text-muted-foreground">
+                        خصم − {fmtNum(lineCalc.discount_amount)} ج.م
+                      </span>
+                    )}
                   </div>
                 </div>
                 {err?.quantity && (
@@ -205,6 +225,11 @@ export function SalesCartPanel({
                 {err?.unit_price && (
                   <p className="mt-2 rounded-md bg-danger-soft px-3 py-1.5 text-xs font-medium text-destructive">
                     {err.unit_price}
+                  </p>
+                )}
+                {err?.discount_percent && (
+                  <p className="mt-2 rounded-md bg-danger-soft px-3 py-1.5 text-xs font-medium text-destructive">
+                    {err.discount_percent}
                   </p>
                 )}
               </div>

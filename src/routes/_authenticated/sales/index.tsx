@@ -64,6 +64,7 @@ function SalesPage() {
           stock: part.quantity ?? 0,
           quantity: 1,
           unit_price: 0,
+          discount_percent: 0,
           image_path: part.image_path ?? null,
         },
       ];
@@ -93,6 +94,7 @@ function SalesPage() {
             part_id: l.part_id,
             quantity: round2(l.quantity),
             unit_price: round2(l.unit_price),
+            discount_percent: round2(l.discount_percent),
           })),
         },
       });

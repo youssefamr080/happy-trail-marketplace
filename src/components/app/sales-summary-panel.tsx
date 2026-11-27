@@ -95,7 +95,7 @@ export function SalesSummaryPanel({
                   className="h-9 disabled:opacity-50"
                 />
               </Field>
-              <Field label="الخصم %" htmlFor="disc">
+              <Field label="خصم الفاتورة %" htmlFor="disc">
                 <Input
                   id="disc"
                   type="number"
@@ -118,8 +118,13 @@ export function SalesSummaryPanel({
           </Field>
 
           <dl className="grid gap-1.5 border-t pt-3 text-sm">
-            <SummaryRow label="الإجمالي قبل الخصم" value={fmtNum(totals.subtotal)} />
-            {totals.discount_amount > 0 && <SummaryRow label="الخصم" value={`− ${fmtNum(totals.discount_amount)}`} />}
+            <SummaryRow label="الإجمالي قبل الخصم" value={fmtNum(totals.gross_subtotal)} />
+            {totals.line_discount_total > 0 && (
+              <SummaryRow label="خصم الأصناف" value={`− ${fmtNum(totals.line_discount_total)}`} />
+            )}
+            {totals.discount_amount > 0 && (
+              <SummaryRow label="خصم الفاتورة" value={`− ${fmtNum(totals.discount_amount)}`} />
+            )}
             {vatOn && <SummaryRow label={`الضريبة (${fmtNum(vat)}%)`} value={fmtNum(totals.vat_amount)} />}
             <div className="mt-1 flex items-center justify-between border-t pt-2">
               <dt className="font-bold">الإجمالي</dt>

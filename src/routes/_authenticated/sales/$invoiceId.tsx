@@ -31,6 +31,10 @@ function InvoiceView() {
 
   if (!invoice) throw notFound();
 
+  const hasLineDiscounts = lines.some((l) => Number(l.discount_percent) > 0);
+  const lineDiscountTotal = lines.reduce((sum, l) => sum + Number(l.discount_amount || 0), 0);
+  const grossSubtotal = Number(invoice.subtotal) + lineDiscountTotal;
+
   return (
     <div>
       <div className="no-print mb-4 flex items-center justify-between gap-2">
@@ -80,6 +84,7 @@ function InvoiceView() {
               <th className="py-2 text-start font-medium">القطعة</th>
               <th className="py-2 text-center font-medium">الكمية</th>
               <th className="py-2 text-center font-medium">سعر الوحدة</th>
+              {hasLineDiscounts && <th className="py-2 text-center font-medium">الخصم</th>}
               <th className="py-2 text-end font-medium">الإجمالي</th>
             </tr>
           </thead>
@@ -98,12 +103,17 @@ function InvoiceView() {
                   {fmtNum(l.quantity)} {l.unit ?? ""}
                 </td>
                 <td className="num py-2 text-center">{fmtNum(l.unit_price)}</td>
+                {hasLineDiscounts && (
+                  <td className="num py-2 text-center">
+                    {Number(l.discount_percent) > 0 ? `${fmtNum(l.discount_percent)}%` : "—"}
+                  </td>
+                )}
                 <td className="num py-2 text-end font-medium">{fmtNum(l.line_total)}</td>
               </tr>
             ))}
             {lines.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-6 text-center text-muted-foreground">
+                <td colSpan={hasLineDiscounts ? 5 : 4} className="py-6 text-center text-muted-foreground">
                   مفيش بنود في الفاتورة دي
                 </td>
               </tr>
@@ -114,12 +124,18 @@ function InvoiceView() {
         <dl className="mt-4 ms-auto grid w-full max-w-xs gap-1.5 text-sm">
           <div className="flex items-center justify-between">
             <dt className="text-muted-foreground">الإجمالي قبل الخصم</dt>
-            <dd className="num">{fmtNum(invoice.subtotal)} ج.م</dd>
+            <dd className="num">{fmtNum(grossSubtotal)} ج.م</dd>
           </div>
+          {lineDiscountTotal > 0 && (
+            <div className="flex items-center justify-between">
+              <dt className="text-muted-foreground">خصم الأصناف</dt>
+              <dd className="num">− {fmtNum(lineDiscountTotal)} ج.م</dd>
+            </div>
+          )}
           {Number(invoice.discount_amount) > 0 && (
             <div className="flex items-center justify-between">
               <dt className="text-muted-foreground">
-                الخصم ({fmtNum(invoice.discount_percent)}%)
+                خصم الفاتورة ({fmtNum(invoice.discount_percent)}%)
               </dt>
               <dd className="num">− {fmtNum(invoice.discount_amount)} ج.م</dd>
             </div>
