@@ -29,6 +29,20 @@
       "when": 1795674495235,
       "tag": "0003_attach_auth_user_created_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795760948603,
+      "tag": "0004_protect_owner_admin_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795760994170,
+      "tag": "0005_passkey_credentials",
+      "breakpoints": true
     }
   ]
 }

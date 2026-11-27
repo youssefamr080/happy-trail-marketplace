@@ -13,6 +13,11 @@ async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId
   if (error || !data) throw new Error("الصلاحية دي للمدير بس");
 }
 
+async function getOwnerUserId(supabaseAdmin: SupabaseClient<Database>): Promise<string | null> {
+  const { data } = await supabaseAdmin.from("app_settings").select("owner_user_id").eq("id", 1).maybeSingle();
+  return data?.owner_user_id ?? null;
+}
+
 export const createAppUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -72,6 +77,10 @@ export const deleteAppUser = createServerFn({ method: "POST" })
     await assertAdmin(context);
     if (data.userId === context.userId) throw new Error("مينفعش تمسح حسابك انت");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ownerId = await getOwnerUserId(supabaseAdmin);
+    if (ownerId && data.userId === ownerId) {
+      throw new Error("حساب مالك النظام محمي ولا يمكن حذفه");
+    }
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -85,6 +94,10 @@ export const setUserPassword = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ownerId = await getOwnerUserId(supabaseAdmin);
+    if (ownerId && data.userId === ownerId && context.userId !== ownerId) {
+      throw new Error("لا يمكن لأي مستخدم آخر تغيير كلمة مرور مالك النظام");
+    }
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
     if (error) throw new Error(error.message);
     return { ok: true };

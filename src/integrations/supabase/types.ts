@@ -19,18 +19,21 @@ export type Database = {
           admin_email: string | null
           cert_warning_days: number
           id: number
+          owner_user_id: string | null
           updated_at: string
         }
         Insert: {
           admin_email?: string | null
           cert_warning_days?: number
           id?: number
+          owner_user_id?: string | null
           updated_at?: string
         }
         Update: {
           admin_email?: string | null
           cert_warning_days?: number
           id?: number
+          owner_user_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -214,6 +217,80 @@ export type Database = {
           warehouse?: string | null
         }
         Relationships: []
+      }
+      passkey_challenges: {
+        Row: {
+          challenge: string
+          created_at: string
+          expires_at: string
+          flow: string
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          challenge: string
+          created_at?: string
+          expires_at?: string
+          flow: string
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          challenge?: string
+          created_at?: string
+          expires_at?: string
+          flow?: string
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      passkey_credentials: {
+        Row: {
+          algorithm: number
+          counter: number
+          created_at: string
+          credential_id: string
+          device_name: string
+          id: string
+          last_used_at: string | null
+          public_key: string
+          transports: string[] | null
+          user_id: string
+        }
+        Insert: {
+          algorithm?: number
+          counter?: number
+          created_at?: string
+          credential_id: string
+          device_name?: string
+          id?: string
+          last_used_at?: string | null
+          public_key: string
+          transports?: string[] | null
+          user_id: string
+        }
+        Update: {
+          algorithm?: number
+          counter?: number
+          created_at?: string
+          credential_id?: string
+          device_name?: string
+          id?: string
+          last_used_at?: string | null
+          public_key?: string
+          transports?: string[] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "passkey_credentials_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

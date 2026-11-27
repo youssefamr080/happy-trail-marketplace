@@ -1,13 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Warehouse, MailCheck } from "lucide-react";
+import { Fingerprint, Warehouse, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/app/ui-bits";
 import { PhoneSignIn } from "@/components/app/phone-sign-in";
 import { errorMessage } from "@/lib/format";
+import { isPasskeySupported, signInWithPasskey } from "@/lib/passkey.client";
 
 type Search = { redirect?: string | undefined };
 
@@ -37,13 +38,30 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [mode, setMode] = useState<"signin" | "forgot">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<null | "confirm" | "reset">(null);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyReady, setPasskeyReady] = useState(false);
+  const [sent, setSent] = useState<null | "reset">(null);
   const [method, setMethod] = useState<"email" | "phone">("email");
+
+  useEffect(() => {
+    setPasskeyReady(isPasskeySupported());
+  }, []);
+
+  async function onPasskeySignIn() {
+    setPasskeyBusy(true);
+    try {
+      await signInWithPasskey();
+      navigate({ to: (redirect as "/dashboard") ?? "/dashboard" });
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -53,15 +71,6 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         navigate({ to: (redirect as "/dashboard") ?? "/dashboard" });
-      } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin, data: { full_name: fullName } },
-        });
-        if (error) throw error;
-        if (data.session) navigate({ to: "/dashboard" });
-        else setSent("confirm");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -110,9 +119,7 @@ function AuthPage() {
               <MailCheck className="mx-auto size-10 text-primary" />
               <h2 className="mt-3 text-lg font-bold">راجع الإيميل بتاعك</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                {sent === "confirm"
-                  ? `بعتنا رابط تأكيد على ${email}. افتح الرابط وبعدها سجّل دخولك.`
-                  : `بعتنا رابط تغيير الباسورد على ${email}.`}
+                {`بعتنا رابط تغيير الباسورد على ${email}.`}
               </p>
               <Button
                 variant="outline"
@@ -128,18 +135,12 @@ function AuthPage() {
           ) : (
             <>
               <h2 className="text-2xl font-bold">
-                {mode === "signin"
-                  ? "تسجيل الدخول"
-                  : mode === "signup"
-                    ? "حساب جديد"
-                    : "نسيت الباسورد"}
+                {mode === "signin" ? "تسجيل الدخول" : "نسيت الباسورد"}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {mode === "signin"
-                  ? "ادخل بالإيميل والباسورد أو برقم التليفون"
-                  : mode === "signup"
-                    ? "أول حساب بيتسجّل بيبقى مدير النظام"
-                    : "هنبعتلك رابط تغيير الباسورد على الإيميل"}
+                  ? "ادخل بالإيميل والباسورد أو بالبصمة / الوجه أو برقم التليفون"
+                  : "هنبعتلك رابط تغيير الباسورد على الإيميل"}
               </p>
               {mode !== "forgot" && (
                 <div className="mt-5 grid grid-cols-2 rounded-lg border bg-card p-1">
@@ -167,17 +168,6 @@ function AuthPage() {
                 </div>
               ) : (
                 <form onSubmit={onSubmit} className="mt-6 grid gap-4">
-                  {mode === "signup" && (
-                    <Field label="الاسم" htmlFor="name">
-                      <Input
-                        id="name"
-                        required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="h-10"
-                      />
-                    </Field>
-                  )}
                   <Field label="الإيميل" htmlFor="email">
                     <Input
                       id="email"
@@ -204,32 +194,31 @@ function AuthPage() {
                     </Field>
                   )}
                   <Button type="submit" size="lg" disabled={busy} className="w-full">
-                    {busy
-                      ? "لحظة..."
-                      : mode === "signin"
-                        ? "دخول"
-                        : mode === "signup"
-                          ? "إنشاء الحساب"
-                          : "ابعت الرابط"}
+                    {busy ? "لحظة..." : mode === "signin" ? "دخول" : "ابعت الرابط"}
                   </Button>
+                  {mode === "signin" && passkeyReady && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      disabled={passkeyBusy || busy}
+                      onClick={onPasskeySignIn}
+                      className="w-full"
+                    >
+                      <Fingerprint />
+                      {passkeyBusy ? "جاري التحقق..." : "الدخول بالبصمة أو الوجه"}
+                    </Button>
+                  )}
                 </form>
               )}
               <div className="mt-5 flex flex-col items-center gap-2 text-sm">
                 {mode === "signin" && method === "email" && (
-                  <>
-                    <button
-                      className="text-primary hover:underline"
-                      onClick={() => setMode("signup")}
-                    >
-                      معندكش حساب؟ سجّل دلوقتي
-                    </button>
-                    <button
-                      className="text-muted-foreground hover:underline"
-                      onClick={() => setMode("forgot")}
-                    >
-                      نسيت الباسورد؟
-                    </button>
-                  </>
+                  <button
+                    className="text-muted-foreground hover:underline"
+                    onClick={() => setMode("forgot")}
+                  >
+                    نسيت الباسورد؟
+                  </button>
                 )}
                 {mode !== "signin" && method === "email" && (
                   <button

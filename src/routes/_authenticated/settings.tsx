@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { KeyRound, Plus, Trash2, UserPlus } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Fingerprint, KeyRound, Plus, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { AddUserDialog, SetPasswordDialog } from "@/components/app/user-admin-dialogs";
 import { deleteAppUser } from "@/lib/admin-users.functions";
@@ -14,12 +14,14 @@ import { Field, NativeSelect, PageHeader, Panel } from "@/components/app/ui-bits
 import {
   allRolesQuery,
   certTypesQuery,
+  passkeysQuery,
   profilesQuery,
   settingsQuery,
   type AppRole,
 } from "@/lib/queries";
-import { errorMessage, ROLE_LABEL } from "@/lib/format";
+import { errorMessage, formatDate, ROLE_LABEL } from "@/lib/format";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { defaultDeviceLabel, isPasskeySupported, registerPasskey } from "@/lib/passkey.client";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -51,10 +53,104 @@ function SettingsPage() {
         title="الإعدادات"
         subtitle={isAdmin ? undefined : "الإعدادات دي يقدر يعدّلها المدير بس"}
       />
+      <BiometricSettings />
       <AlertSettings isAdmin={isAdmin} />
       <CertTypes isAdmin={isAdmin} />
       {isAdmin && <UsersRoles />}
     </div>
+  );
+}
+
+function BiometricSettings() {
+  const qc = useQueryClient();
+  const { data: passkeys = [] } = useQuery(passkeysQuery);
+  const [supported, setSupported] = useState(false);
+  const [deviceName, setDeviceName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setSupported(isPasskeySupported());
+    setDeviceName(defaultDeviceLabel());
+  }, []);
+
+  async function activate(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await registerPasskey(deviceName);
+      toast.success("تم تفعيل الدخول بالبصمة أو الوجه لهذا الجهاز");
+      qc.invalidateQueries({ queryKey: ["passkey_credentials"] });
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeDevice(id: string) {
+    const { error } = await supabase.from("passkey_credentials").delete().eq("id", id);
+    if (error) {
+      toast.error(errorMessage(error));
+      return;
+    }
+    toast.success("تم إلغاء الجهاز");
+    qc.invalidateQueries({ queryKey: ["passkey_credentials"] });
+  }
+
+  return (
+    <Panel className="p-5">
+      <div className="flex items-center gap-2">
+        <Fingerprint className="size-5 text-primary" />
+        <h2 className="text-lg font-bold">الدخول ببصمة الإصبع أو الوجه</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        فعّل البصمة أو Face ID على هاتفك أو جهازك لتفتح البرنامج مباشرة بدون كتابة الباسورد كل مرة.
+      </p>
+      {supported ? (
+        <form onSubmit={activate} className="mt-4 flex flex-wrap items-end gap-2">
+          <Field label="اسم الجهاز" htmlFor="pk-name" className="min-w-[200px] flex-1">
+            <Input
+              id="pk-name"
+              value={deviceName}
+              onChange={(e) => setDeviceName(e.target.value)}
+              placeholder="مثال: آيفون أحمد"
+              className="h-10"
+            />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            <Fingerprint />
+            {busy ? "جاري التفعيل..." : "تفعيل البصمة / الوجه على هذا الجهاز"}
+          </Button>
+        </form>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          المتصفح الحالي لا يدعم الدخول بالبصمة؛ افتح الرابط المنشور من Safari أو Chrome على هاتفك.
+        </p>
+      )}
+      {passkeys.length > 0 && (
+        <div className="mt-4 divide-y rounded-lg border">
+          {passkeys.map((pk) => (
+            <div key={pk.id} className="flex items-center justify-between gap-2 p-3">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{pk.device_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  أُضيف في {formatDate(pk.created_at)}
+                  {pk.last_used_at ? ` · آخر دخول ${formatDate(pk.last_used_at)}` : ""}
+                </p>
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={`إلغاء ${pk.device_name}`}
+                onClick={() => removeDevice(pk.id)}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
   );
 }
 
@@ -203,10 +299,12 @@ function CertTypes({ isAdmin }: { isAdmin: boolean }) {
 function UsersRoles() {
   const qc = useQueryClient();
   const { user } = useCurrentUser();
+  const { data: settings } = useSuspenseQuery(settingsQuery);
   const { data: profiles = [] } = useQuery(profilesQuery);
   const { data: roles = [] } = useQuery(allRolesQuery);
   const [pending, setPending] = useState<string | null>(null);
   const deleteUser = useServerFn(deleteAppUser);
+  const ownerId = settings?.owner_user_id ?? null;
 
   async function changeRole(userId: string, role: AppRole) {
     setPending(userId);
@@ -258,14 +356,22 @@ function UsersRoles() {
         {profiles.map((p) => {
           const role = roles.find((r) => r.user_id === p.id)?.role ?? "viewer";
           const self = p.id === user?.id;
+          const isOwner = !!ownerId && p.id === ownerId;
           return (
             <div
               key={p.id}
               className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="truncate font-medium">
-                  {p.full_name} {self && <Badge variant="muted">أنت</Badge>}
+                <p className="flex flex-wrap items-center gap-1.5 font-medium">
+                  <span className="truncate">{p.full_name}</span>
+                  {self && <Badge variant="muted">أنت</Badge>}
+                  {isOwner && (
+                    <Badge>
+                      <ShieldCheck className="me-1 size-3" />
+                      مالك النظام · محمي
+                    </Badge>
+                  )}
                 </p>
                 <p className="truncate text-xs text-muted-foreground" dir="ltr">
                   {[p.email, p.phone].filter(Boolean).join(" · ")}
@@ -274,7 +380,7 @@ function UsersRoles() {
               <div className="flex items-center gap-1.5">
                 <NativeSelect
                   value={role}
-                  disabled={self || pending === p.id}
+                  disabled={self || isOwner || pending === p.id}
                   onChange={(e) => changeRole(p.id, e.target.value as AppRole)}
                   className="sm:w-40"
                   aria-label={`صلاحية ${p.full_name}`}
@@ -285,16 +391,18 @@ function UsersRoles() {
                     </option>
                   ))}
                 </NativeSelect>
-                <SetPasswordDialog
-                  userId={p.id}
-                  name={p.full_name ?? ""}
-                  trigger={
-                    <Button size="icon" variant="ghost" aria-label={`تغيير باسورد ${p.full_name}`}>
-                      <KeyRound />
-                    </Button>
-                  }
-                />
-                {!self && (
+                {(!isOwner || self) && (
+                  <SetPasswordDialog
+                    userId={p.id}
+                    name={p.full_name ?? ""}
+                    trigger={
+                      <Button size="icon" variant="ghost" aria-label={`تغيير باسورد ${p.full_name}`}>
+                        <KeyRound />
+                      </Button>
+                    }
+                  />
+                )}
+                {!self && !isOwner && (
                   <Button
                     size="icon"
                     variant="ghost"

@@ -13,6 +13,7 @@
 - [x] AI-generated product photo per part; show on part pages, purchase orders and issue screen
 - [x] AI across the whole app: chat assistant, invoice reading, purchase suggestions, daily smart summary
 - [x] Cashier-style sales invoice: scan/select parts, customer, VAT % (default 14) + discount %, print/download, deducts stock via the ledger
+- [x] Protected immutable owner admin account (`sapet1980@gmail.com`) + Fingerprint / Face ID (WebAuthn Passkey) sign-in
 
 ## Open (Phase 1)
 - [ ] Employee folder polish: show photo avatar in the list + profile, and "download all as one PDF" (AI cert reading + photo upload are done; pdf-lib is installed but unused)

@@ -104,6 +104,17 @@ export const allRolesQuery = queryOptions({
   queryFn: () => must(supabase.from("user_roles").select("*")),
 });
 
+export const passkeysQuery = queryOptions({
+  queryKey: ["passkey_credentials"],
+  queryFn: () =>
+    must(
+      supabase
+        .from("passkey_credentials")
+        .select("id, device_name, created_at, last_used_at")
+        .order("created_at", { ascending: false }),
+    ),
+});
+
 export const salesInvoicesQuery = queryOptions({
   queryKey: ["sales_invoices"],
   queryFn: () => must(supabase.from("sales_invoices").select("*").order("created_at", { ascending: false })),
