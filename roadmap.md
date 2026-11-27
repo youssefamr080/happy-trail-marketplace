@@ -17,6 +17,8 @@
 - [x] Per-item variable discount % on sales invoices (cart, summary, DB calculation, print view)
 - [x] Employee certificates as PDF or Word (.docx/.doc) with deep search outside and inside file contents
 - [x] In-app notepad & reminders (with optional day/date or without date)
+- [ ] Internal team chat between employees inside the app
+- [ ] WhatsApp Business integration: connect WhatsApp number, map employee WhatsApp numbers, and receive orders/requests inside the app
 
 ## Open (Phase 1)
 - [ ] Employee folder polish: show photo avatar in the list + profile, and "download all as one PDF" (AI cert reading + photo upload are done; pdf-lib is installed but unused)
