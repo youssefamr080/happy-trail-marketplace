@@ -57,6 +57,13 @@
       "when": 1795800590578,
       "tag": "0007_add_certificate_file_text_for_deep_search",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795800860822,
+      "tag": "0008_create_notes_table",
+      "breakpoints": true
     }
   ]
 }

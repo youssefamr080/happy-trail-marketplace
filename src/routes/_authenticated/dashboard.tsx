@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   BadgeAlert,
@@ -9,16 +9,20 @@ import {
   ChevronLeft,
   CheckCircle2,
   ShoppingCart,
+  StickyNote,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, Panel, EmptyState } from "@/components/app/ui-bits";
 import { PurchaseOrderDialog } from "@/components/app/purchase-order-dialog";
 import { DailyBrief } from "@/components/app/daily-brief";
-import { certificatesQuery, partsQuery, purchaseOrdersQuery } from "@/lib/queries";
+import { certificatesQuery, notesQuery, partsQuery, purchaseOrdersQuery } from "@/lib/queries";
 import { buildAlerts } from "@/lib/alerts";
-import { fmtDate, fmtNum, todayISO } from "@/lib/format";
+import { formatArabicDayAndDate, noteReminderStatus } from "@/lib/notes";
+import { errorMessage, fmtDate, fmtNum, todayISO } from "@/lib/format";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +48,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       queryClient.ensureQueryData(partsQuery),
       queryClient.ensureQueryData(certificatesQuery),
       queryClient.ensureQueryData(purchaseOrdersQuery),
+      queryClient.ensureQueryData(notesQuery),
     ]),
   component: Dashboard,
 });
@@ -98,16 +103,32 @@ function Dashboard() {
   const { data: parts } = useSuspenseQuery(partsQuery);
   const { data: certs } = useSuspenseQuery(certificatesQuery);
   const { data: orders } = useSuspenseQuery(purchaseOrdersQuery);
+  const { data: notes } = useSuspenseQuery(notesQuery);
+  const qc = useQueryClient();
   const { canManageStock, profile, user } = useCurrentUser();
+  const today = todayISO();
 
   const low = parts.filter((p) => p.stock_status === "low").length;
   const out = parts.filter((p) => p.stock_status === "out").length;
   const expiring = certs.filter((c) => c.status === "expiring").length;
   const expired = certs.filter((c) => c.status === "expired").length;
   const alerts = buildAlerts(parts, certs);
+  const dueNotes = notes.filter((n) => {
+    const st = noteReminderStatus(n.reminder_date, n.is_done, today);
+    return st === "overdue" || st === "today";
+  });
   const openOrderParts = new Set<string | null>(
     orders.filter((o) => o.status !== "received").map((o) => o.part_id),
   );
+
+  async function markNoteDone(id: string) {
+    const { error } = await supabase.from("notes").update({ is_done: true }).eq("id", id);
+    if (error) {
+      toast.error(errorMessage(error));
+      return;
+    }
+    qc.invalidateQueries({ queryKey: ["notes"] });
+  }
 
   return (
     <div>
@@ -143,6 +164,40 @@ function Dashboard() {
           to="/employees"
         />
       </div>
+
+      {dueNotes.length > 0 && (
+        <div className="mt-6">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <StickyNote className="size-4 text-primary" /> تذكيرات النوتة
+            </h2>
+            <Link to="/notes" className="text-sm text-primary hover:underline">
+              فتح النوتة
+            </Link>
+          </div>
+          <Panel className="mt-2 divide-y">
+            {dueNotes.slice(0, 5).map((n) => {
+              const st = noteReminderStatus(n.reminder_date, n.is_done, today);
+              return (
+                <div key={n.id} className="flex items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-medium">{n.title}</p>
+                      <Badge variant={st === "overdue" ? "danger" : "warning"}>
+                        {st === "overdue" ? "متأخرة" : "اليوم"} · {formatArabicDayAndDate(n.reminder_date)}
+                      </Badge>
+                    </div>
+                    {n.content && <p className="mt-0.5 truncate text-xs text-muted-foreground">{n.content}</p>}
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => markNoteDone(n.id)}>
+                    تم
+                  </Button>
+                </div>
+              );
+            })}
+          </Panel>
+        </div>
+      )}
 
       <div className="mt-8 flex items-center justify-between">
         <h2 className="text-lg font-bold">التنبيهات الحالية</h2>

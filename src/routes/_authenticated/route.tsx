@@ -9,6 +9,7 @@ import {
   Receipt,
   ScanBarcode,
   Settings,
+  StickyNote,
   Users,
   Warehouse,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const NAV = [
   { to: "/sales", label: "فواتير البيع", short: "البيع", icon: Receipt },
   { to: "/assistant", label: "المساعد الذكي", short: "المساعد", icon: MessagesSquare },
   { to: "/employees", label: "الموظفين والشهادات", short: "الموظفين", icon: Users },
+  { to: "/notes", label: "النوتة والتذكيرات", short: "النوتة", icon: StickyNote },
   { to: "/settings", label: "الإعدادات", short: "الإعدادات", icon: Settings },
 ] as const;
 
@@ -138,13 +140,13 @@ function AppShell() {
 
       {/* Mobile bottom nav */}
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:hidden">
-        <div className="grid grid-cols-7">
+        <div className="flex overflow-x-auto">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               className={cn(
-                "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
+                "flex min-w-[60px] flex-1 shrink-0 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
                 isActive(item.to) ? "text-primary" : "text-muted-foreground",
               )}
             >

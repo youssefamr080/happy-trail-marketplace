@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, NativeSelect } from "@/components/app/ui-bits";
 import { uploadAttachment } from "@/lib/queries";
+import { extractCertificateFileText } from "@/lib/certificate-extract.functions";
 import { errorMessage } from "@/lib/format";
 
 type Employee = Tables<"employees">;
@@ -86,6 +88,7 @@ export function CertificateDialog({
   trigger: ReactNode;
 }) {
   const qc = useQueryClient();
+  const extractFileText = useServerFn(extractCertificateFileText);
   const init = {
     certificate_type_id: certificate?.certificate_type_id ?? types[0]?.id ?? "",
     certificate_number: certificate?.certificate_number ?? "",
@@ -97,6 +100,7 @@ export function CertificateDialog({
   const [f, setF] = useState(init);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [statusLabel, setStatusLabel] = useState("");
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -105,8 +109,27 @@ export function CertificateDialog({
       return;
     }
     setBusy(true);
+    setStatusLabel(file ? "جاري رفع الملف..." : "جاري الحفظ...");
     try {
       const file_path = file ? await uploadAttachment("certificates", file) : undefined;
+      let extracted_text: string | null | undefined;
+      if (file && file_path) {
+        setStatusLabel("جاري فهرسة محتوى الملف للبحث العميق...");
+        try {
+          const res = await extractFileText({
+            data: {
+              file_path,
+              file_name: file.name,
+              ...(file.type ? { mime_type: file.type } : {}),
+            },
+          });
+          extracted_text = res.text.trim() || null;
+        } catch {
+          extracted_text = null;
+          toast.warning("تم حفظ الملف، لكن تعذر فهرسة محتواه الآن — يمكنك إعادة الفهرسة من صفحة الموظف");
+        }
+      }
+      setStatusLabel("جاري الحفظ...");
       const payload = {
         employee_id: employeeId,
         certificate_type_id: f.certificate_type_id,
@@ -114,13 +137,19 @@ export function CertificateDialog({
         issuer: f.issuer || null,
         issue_date: f.issue_date || null,
         expiry_date: f.expiry_date,
-        ...(file_path ? { file_path } : {}),
+        ...(file_path && file ? { file_path, file_name: file.name, extracted_text: extracted_text ?? null } : {}),
       };
       const { error } = certificate?.id
         ? await supabase.from("certificates").update(payload).eq("id", certificate.id)
         : await supabase.from("certificates").insert(payload);
       if (error) throw error;
-      toast.success(certificate ? "تم تحديث الشهادة" : "تمت إضافة الشهادة");
+      toast.success(
+        extracted_text
+          ? "تم حفظ الشهادة وفهرسة محتوى الملف للبحث العميق"
+          : certificate
+            ? "تم تحديث الشهادة"
+            : "تمت إضافة الشهادة",
+      );
       setOpen(false);
       setFile(null);
       qc.invalidateQueries();
@@ -128,6 +157,7 @@ export function CertificateDialog({
       toast.error(errorMessage(err));
     } finally {
       setBusy(false);
+      setStatusLabel("");
     }
   }
 
@@ -148,12 +178,26 @@ export function CertificateDialog({
             <Field label="تاريخ الإصدار" htmlFor="cid"><Input id="cid" type="date" value={f.issue_date} onChange={(e) => setF({ ...f, issue_date: e.target.value })} className="h-10" /></Field>
             <Field label="تاريخ الانتهاء" htmlFor="ced"><Input id="ced" type="date" required value={f.expiry_date} onChange={(e) => setF({ ...f, expiry_date: e.target.value })} className="h-10" /></Field>
           </div>
-          <Field label="صورة أو PDF الشهادة" htmlFor="cf" hint={certificate?.file_path ? "فيه ملف مرفوع؛ اختار ملف جديد لو عايز تستبدله" : undefined}>
-            <Input id="cf" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="h-10" />
+          <Field
+            label="ملف الشهادة (PDF أو Word أو صورة)"
+            htmlFor="cf"
+            hint={
+              certificate?.file_path
+                ? `ملف حالي: ${certificate.file_name || "مرفق"} · اختار ملف PDF أو Word جديد لو عايز تستبدله`
+                : "يدعم PDF و Word (.docx / .doc) والصور — بيتفهرس تلقائياً للبحث داخل الملف"
+            }
+          >
+            <Input
+              id="cf"
+              type="file"
+              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="h-10"
+            />
           </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
-            <Button type="submit" disabled={busy || types.length === 0}>{busy ? "جاري الحفظ..." : "حفظ"}</Button>
+            <Button type="submit" disabled={busy || types.length === 0}>{busy ? statusLabel || "جاري الحفظ..." : "حفظ"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

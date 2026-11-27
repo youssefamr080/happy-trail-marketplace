@@ -120,6 +120,11 @@ export const salesInvoicesQuery = queryOptions({
   queryFn: () => must(supabase.from("sales_invoices").select("*").order("created_at", { ascending: false })),
 });
 
+export const notesQuery = queryOptions({
+  queryKey: ["notes"],
+  queryFn: () => must(supabase.from("notes").select("*").order("created_at", { ascending: false })),
+});
+
 export const salesInvoiceQuery = (id: string) =>
   queryOptions({
     queryKey: ["sales_invoices", id],
