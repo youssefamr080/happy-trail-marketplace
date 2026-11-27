@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/app/ui-bits";
 import { PhoneSignIn } from "@/components/app/phone-sign-in";
 import { errorMessage } from "@/lib/format";
-import { isPasskeySupported, signInWithPasskey } from "@/lib/passkey.client";
+import { isPasskeySupported, signInWithPasskey } from "@/lib/passkey";
 
 type Search = { redirect?: string | undefined };
 

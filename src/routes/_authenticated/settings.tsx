@@ -19,9 +19,9 @@ import {
   settingsQuery,
   type AppRole,
 } from "@/lib/queries";
-import { errorMessage, formatDate, ROLE_LABEL } from "@/lib/format";
+import { errorMessage, fmtDate, ROLE_LABEL } from "@/lib/format";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { defaultDeviceLabel, isPasskeySupported, registerPasskey } from "@/lib/passkey.client";
+import { defaultDeviceLabel, isPasskeySupported, registerPasskey } from "@/lib/passkey";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -134,8 +134,8 @@ function BiometricSettings() {
               <div className="min-w-0">
                 <p className="truncate font-medium">{pk.device_name}</p>
                 <p className="text-xs text-muted-foreground">
-                  أُضيف في {formatDate(pk.created_at)}
-                  {pk.last_used_at ? ` · آخر دخول ${formatDate(pk.last_used_at)}` : ""}
+                  أُضيف في {fmtDate(pk.created_at)}
+                  {pk.last_used_at ? ` · آخر دخول ${fmtDate(pk.last_used_at)}` : ""}
                 </p>
               </div>
               <Button
@@ -363,7 +363,7 @@ function UsersRoles() {
               className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-1.5 font-medium">
+                <div className="flex flex-wrap items-center gap-1.5 font-medium">
                   <span className="truncate">{p.full_name}</span>
                   {self && <Badge variant="muted">أنت</Badge>}
                   {isOwner && (
@@ -372,7 +372,7 @@ function UsersRoles() {
                       مالك النظام · محمي
                     </Badge>
                   )}
-                </p>
+                </div>
                 <p className="truncate text-xs text-muted-foreground" dir="ltr">
                   {[p.email, p.phone].filter(Boolean).join(" · ")}
                 </p>
