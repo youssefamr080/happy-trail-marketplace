@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Certificate views must use security-invoker permissions, team directory execution must exclude anonymous callers, and passkey challenges must be service-only; this prevents bypassing the application's access rules.
 - Stock quantity changes only through `stock_movements` inserts; a DB trigger updates `parts.quantity` and blocks over-issuing — keeps the ledger and balance consistent.
 - New parts with an opening balance are created atomically via `create_part_with_opening_balance` so a failed opening movement never leaves an orphan part at zero.
 - Receiving a purchase order is a DB trigger that inserts a receive movement — never add stock from client code separately.

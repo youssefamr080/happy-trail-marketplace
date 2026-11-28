@@ -1,5 +1,8 @@
 # Roadmap
 
+## Security corrections (current request)
+- [x] Enforce caller permissions on certificate search, deny anonymous directory access, and isolate passkey challenges; verified 9 live database assertions and 5 WebAuthn tests. Owner can open employees; actual certificate contents remain untested because no certificates exist.
+
 ## Phase 1 (core)
 - [x] Spare parts, stock movements, purchase orders
 - [x] Employees & certificates with auto status
