@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current security and error review
+- [ ] Update vulnerable production dependencies and rerun dependency checks.
+- [ ] Prevent concurrent passkey challenge replay and verify regressions.
+- [ ] Exercise authenticated navigation and run the existing tests.
+- [ ] Review deep security scan results (waiting for the asynchronous scan).
+
 ## Security corrections (current request)
 - [x] Enforce caller permissions on certificate search, deny anonymous directory access, and isolate passkey challenges; verified 9 live database assertions and 5 WebAuthn tests. Owner can open employees; actual certificate contents remain untested because no certificates exist.
 

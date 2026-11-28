@@ -39,5 +39,6 @@ use the editor.
 - Roles live in `user_roles` (admin / storekeeper / viewer) checked by `has_role` / `can_manage_stock` / `is_team_member` in RLS; first signup becomes admin, profiles are self-or-admin, and app_settings are admin-only.
 - The permanent owner admin is locked in `app_settings.owner_user_id` with DB triggers (`trg_protect_owner_setting`, `trg_protect_owner_role`) and server checks blocking deletion, role changes, or password resets by other admins.
 - Fingerprint / Face ID login uses WebAuthn Passkeys verified with Web Crypto (`src/lib/webauthn.server.ts`, `passkey_credentials`, `passkey_challenges`) and exchanges a verified assertion for a one-time Supabase Auth session via `verifyOtp`.
+- Consume passkey challenges with a single filtered DELETE RETURNING and compare-and-swap credential counters before issuing sessions; concurrent requests must not replay one assertion.
 - Files go to the private `attachments` bucket under `parts/` or `certificates/`, opened via signed URLs.
 - UI is RTL Arabic: use logical spacing utilities (`ps-`, `pe-`, `start-`, `end-`, `text-start`) rather than left/right.

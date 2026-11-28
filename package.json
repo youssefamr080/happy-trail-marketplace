@@ -15,7 +15,10 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "shell-quote": ">=1.11.0"
+    "shell-quote": ">=1.11.0",
+    "source-map-js": ">=1.2.2",
+    "js-yaml": "^4.3.2",
+    "seroval": "^1.6.11"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -86,7 +89,7 @@
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",

@@ -102,15 +102,20 @@ export function verifyClientData(
   expectedChallenge: string,
   expectedOrigin: string,
 ) {
-  let parsed: { type?: unknown; challenge?: unknown; origin?: unknown };
+  let parsed: { type?: unknown; challenge?: unknown; origin?: unknown; crossOrigin?: unknown };
   try {
     parsed = JSON.parse(textDecoder.decode(clientDataBytes)) as {
       type?: unknown;
       challenge?: unknown;
       origin?: unknown;
+      crossOrigin?: unknown;
     };
   } catch {
     throw new Error("بيانات المتصفح غير صالحة");
+  }
+  if (!parsed || typeof parsed !== "object") throw new Error("بيانات المتصفح غير صالحة");
+  if (parsed.crossOrigin !== undefined && parsed.crossOrigin !== false) {
+    throw new Error("افتح البرنامج مباشرة لتأكيد الهوية بأمان");
   }
   if (parsed.type !== expectedType) throw new Error("نوع عملية التحقق غير متطابق");
   if (parsed.challenge !== expectedChallenge) throw new Error("رمز التحقق غير متطابق أو منتهي");

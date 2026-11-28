@@ -72,18 +72,8 @@ export const finishPasskeyRegistration = createServerFn({ method: "POST" })
       requestOriginAndRpId(),
     ]);
 
-    const { data: chRow } = await supabaseAdmin
-      .from("passkey_challenges")
-      .select("id, expires_at")
-      .eq("challenge", data.challenge)
-      .eq("user_id", context.userId)
-      .eq("flow", "register")
-      .maybeSingle();
-
-    if (!chRow || new Date(chRow.expires_at).getTime() < Date.now()) {
-      throw new Error("انتهت مهلة التفعيل، أعد المحاولة");
-    }
-    await supabaseAdmin.from("passkey_challenges").delete().eq("id", chRow.id);
+    const { consumePasskeyChallenge } = await import("@/lib/passkey-challenge.server");
+    await consumePasskeyChallenge(supabaseAdmin, data.challenge, "register", context.userId);
 
     const clientDataBytes = webauthn.base64urlToBytes(data.clientDataJSON);
     webauthn.verifyClientData(clientDataBytes, "webauthn.create", data.challenge, origin);
@@ -164,17 +154,8 @@ export const finishPasskeyLogin = createServerFn({ method: "POST" })
       requestOriginAndRpId(),
     ]);
 
-    const { data: chRow } = await supabaseAdmin
-      .from("passkey_challenges")
-      .select("id, expires_at")
-      .eq("challenge", data.challenge)
-      .eq("flow", "login")
-      .maybeSingle();
-
-    if (!chRow || new Date(chRow.expires_at).getTime() < Date.now()) {
-      throw new Error("انتهت مهلة التحقق، أعد المحاولة");
-    }
-    await supabaseAdmin.from("passkey_challenges").delete().eq("id", chRow.id);
+    const { consumePasskeyChallenge } = await import("@/lib/passkey-challenge.server");
+    await consumePasskeyChallenge(supabaseAdmin, data.challenge, "login");
 
     const { data: cred } = await supabaseAdmin
       .from("passkey_credentials")
@@ -198,10 +179,14 @@ export const finishPasskeyLogin = createServerFn({ method: "POST" })
       storedCounter: Number(cred.counter ?? 0),
     });
 
-    await supabaseAdmin
+    const { data: updated, error: updateError } = await supabaseAdmin
       .from("passkey_credentials")
       .update({ counter: newCounter, last_used_at: new Date().toISOString() })
-      .eq("id", cred.id);
+      .eq("id", cred.id)
+      .eq("counter", cred.counter)
+      .select("id")
+      .maybeSingle();
+    if (updateError || !updated) throw new Error("تعذر تأكيد الدخول، أعد المحاولة");
 
     const { data: userRes, error: userErr } = await supabaseAdmin.auth.admin.getUserById(cred.user_id);
     const email = userRes.user?.email;

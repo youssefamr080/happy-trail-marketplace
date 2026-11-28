@@ -4,6 +4,7 @@ import {
   derToP1363,
   sha256,
   verifyAssertion,
+  verifyClientData,
 } from "@/lib/webauthn.server";
 
 /** Encodes a raw IEEE P1363 ECDSA P-256 signature (r || s) into ASN.1 DER as browsers return. */
@@ -87,6 +88,17 @@ async function makeSignedAssertion(opts?: {
 }
 
 describe("webauthn assertion verification", () => {
+  it("rejects cross-origin biometric requests", () => {
+    const data = new TextEncoder().encode(JSON.stringify({
+      type: "webauthn.get", challenge: "challenge", origin: "https://example.com", crossOrigin: true,
+    }));
+    expect(() => verifyClientData(data, "webauthn.get", "challenge", "https://example.com")).toThrow(/مباشرة/);
+  });
+
+  it("rejects null browser data with a safe validation error", () => {
+    expect(() => verifyClientData(new TextEncoder().encode("null"), "webauthn.get", "challenge", "https://example.com"))
+      .toThrow(/غير صالحة/);
+  });
   it("round-trips DER to P1363 and verifies a valid biometric assertion", async () => {
     const a = await makeSignedAssertion({ counter: 3 });
     const res = await verifyAssertion(a);
