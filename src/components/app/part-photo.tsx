@@ -1,22 +1,33 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ImageOff, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { signedUrl } from "@/lib/queries";
+import { downloadAttachment } from "@/lib/queries";
 import { generatePartPhoto } from "@/lib/part-photos.functions";
 import { errorMessage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Signed URL for a part photo, cached ~50 min (links last 1 hour). */
+/** Authenticated blob URL for a part photo (never creates a durable signed link). */
 export function usePartPhotoUrl(path: string | null | undefined) {
-  return useQuery({
-    queryKey: ["signed", path],
-    queryFn: () => signedUrl(path),
+  const { data: blob } = useQuery({
+    queryKey: ["attachment-blob", path],
+    queryFn: () => downloadAttachment(path),
     enabled: !!path,
-    staleTime: 50 * 60 * 1000,
-  }).data;
+    staleTime: 10 * 60 * 1000,
+  });
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) {
+      setUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [blob]);
+  return url;
 }
 
 /** Square part photo with a neutral placeholder when there's no image yet. */

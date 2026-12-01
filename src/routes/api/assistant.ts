@@ -6,9 +6,9 @@ import type { Database } from "@/integrations/supabase/types";
 /** Marks an error line inside the plain-text stream. */
 const ERROR_MARK = "\u0000ERR:";
 
-const body = z.object({
+export const assistantRequestSchema = z.object({
   messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) }))
+    .array(z.object({ role: z.literal("user"), content: z.string().trim().min(1).max(8000) }))
     .min(1)
     .max(60),
 });
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/assistant")({
         const { data: claims, error: authErr } = await supabase.auth.getClaims(token);
         if (authErr || !claims?.claims?.sub) return new Response("Unauthorized", { status: 401 });
 
-        const parsed = body.safeParse(await request.json().catch(() => null));
+        const parsed = assistantRequestSchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("Bad request", { status: 400 });
 
         const { warehouseSnapshot, aiErrorMessage, TEXT_MODEL } = await import("@/lib/ai.server");
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/assistant")({
                 {
                   model: TEXT_MODEL,
                   instructions: `${INSTRUCTIONS}\n\n# بيانات المخزن الحالية\n${snapshot.text}`,
-                  input: parsed.data.messages.map((m) => ({ role: m.role, content: m.content })),
+                  input: parsed.data.messages.map((m) => ({ role: "user" as const, content: m.content })),
                 },
                 { signal: request.signal },
               );

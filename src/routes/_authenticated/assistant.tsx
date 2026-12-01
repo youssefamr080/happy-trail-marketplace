@@ -91,7 +91,12 @@ function AssistantPage() {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token ?? ""}` },
-        body: JSON.stringify({ messages: history.slice(-30).map(({ role, content: c }) => ({ role, content: c })) }),
+        body: JSON.stringify({
+          messages: history
+            .filter((m) => m.role === "user")
+            .slice(-15)
+            .map(({ content: c }) => ({ role: "user" as const, content: c })),
+        }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) throw new Error(res.status === 401 ? "لازم تسجل دخول تاني" : "المساعد مش متاح دلوقتي");

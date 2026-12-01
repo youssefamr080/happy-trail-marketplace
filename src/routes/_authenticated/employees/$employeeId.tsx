@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CertBadge, EmptyState, PageHeader, Panel } from "@/components/app/ui-bits";
 import { CertificateDialog, EmployeeDialog } from "@/components/app/employee-dialogs";
-import { certificatesQuery, certTypesQuery, employeeQuery, signedUrl } from "@/lib/queries";
+import { certificatesQuery, certTypesQuery, downloadAttachment, employeeQuery } from "@/lib/queries";
 import { certFileKind, matchCertificateDeep } from "@/lib/certificate-search";
 import { reindexCertificateText } from "@/lib/certificate-extract.functions";
 import { certAlertMessage } from "@/lib/alerts";
@@ -73,9 +73,14 @@ function EmployeeProfile() {
   }
 
   async function openFile(path: string | null) {
-    const url = await signedUrl(path);
-    if (url) window.open(url, "_blank", "noopener");
-    else toast.error("ماقدرناش نفتح الملف");
+    const blob = await downloadAttachment(path);
+    if (!blob) {
+      toast.error("ماقدرناش نفتح الملف");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener");
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   async function deleteCert(id: string) {

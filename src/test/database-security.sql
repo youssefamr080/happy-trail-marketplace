@@ -28,4 +28,16 @@ SELECT 'Verification service retains all required challenge operations',
   has_table_privilege('service_role', 'public.passkey_challenges', 'SELECT')
   AND has_table_privilege('service_role', 'public.passkey_challenges', 'INSERT')
   AND has_table_privilege('service_role', 'public.passkey_challenges', 'UPDATE')
-  AND has_table_privilege('service_role', 'public.passkey_challenges', 'DELETE');
+  AND has_table_privilege('service_role', 'public.passkey_challenges', 'DELETE')
+UNION ALL
+SELECT 'Anonymous execution of has_role is denied',
+  NOT has_function_privilege('anon', 'public.has_role(uuid, public.app_role)', 'EXECUTE')
+UNION ALL
+SELECT 'Anonymous execution of is_team_member is denied',
+  NOT has_function_privilege('anon', 'public.is_team_member(uuid)', 'EXECUTE')
+UNION ALL
+SELECT 'has_role restricts checks to auth.uid()',
+  pg_get_functiondef('public.has_role(uuid, public.app_role)'::regprocedure) ILIKE '%_user_id = auth.uid()%'
+UNION ALL
+SELECT 'is_team_member restricts checks to auth.uid()',
+  pg_get_functiondef('public.is_team_member(uuid)'::regprocedure) ILIKE '%_user_id = auth.uid()%';

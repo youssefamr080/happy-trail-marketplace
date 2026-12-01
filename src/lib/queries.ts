@@ -137,10 +137,11 @@ export const salesInvoiceQuery = (id: string) =>
     },
   });
 
-export async function signedUrl(path: string | null | undefined) {
+export async function downloadAttachment(path: string | null | undefined): Promise<Blob | null> {
   if (!path) return null;
-  const { data } = await supabase.storage.from("attachments").createSignedUrl(path, 60 * 60);
-  return data?.signedUrl ?? null;
+  const { data, error } = await supabase.storage.from("attachments").download(path);
+  if (error || !data) return null;
+  return data;
 }
 
 export async function uploadAttachment(folder: "parts" | "certificates", file: File) {

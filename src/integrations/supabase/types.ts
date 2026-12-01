@@ -23,6 +23,7 @@ export type Database = {
           updated_at: string
           whatsapp_phone: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_email?: string | null
           cert_warning_days?: number
@@ -47,6 +48,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -73,6 +75,7 @@ export type Database = {
           issue_date: string | null
           issuer: string | null
         }
+        ComputedFields: never
         Insert: {
           certificate_number?: string | null
           certificate_type_id: string
@@ -127,6 +130,7 @@ export type Database = {
           phone: string | null
           photo_path: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string | null
@@ -160,6 +164,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -208,6 +213,7 @@ export type Database = {
           updated_at: string
           warehouse: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_reorder?: boolean
           barcode?: string | null
@@ -269,6 +275,7 @@ export type Database = {
           id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           challenge: string
           created_at?: string
@@ -300,6 +307,7 @@ export type Database = {
           transports: string[] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           algorithm?: number
           counter?: number
@@ -342,6 +350,7 @@ export type Database = {
           id: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -373,6 +382,7 @@ export type Database = {
           supplier: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -432,6 +442,7 @@ export type Database = {
           unit: string | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           discount_amount?: number
           discount_percent?: number
@@ -500,6 +511,7 @@ export type Database = {
           vat_amount: number
           vat_percent: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -550,6 +562,7 @@ export type Database = {
           reference: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           balance_after?: number
           created_at?: string
@@ -601,6 +614,7 @@ export type Database = {
           recipient_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -638,6 +652,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -668,6 +683,7 @@ export type Database = {
           updated_at: string
           wa_message_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -724,16 +740,17 @@ export type Database = {
           delivery_id: string
           event: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           processing_error: string | null
           received_at: string
         }
+        ComputedFields: never
         Insert: {
           delivery_id: string
           event: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at?: string | null
           processing_error?: string | null
           received_at?: string
@@ -742,7 +759,7 @@ export type Database = {
           delivery_id?: string
           event?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           processing_error?: string | null
           received_at?: string
@@ -770,6 +787,7 @@ export type Database = {
           status: string | null
           type_name: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "certificates_certificate_type_id_fkey"
@@ -815,6 +833,7 @@ export type Database = {
           updated_at: string | null
           warehouse: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -865,7 +884,7 @@ export type Database = {
       }
       is_team_member: { Args: { _user_id: string }; Returns: boolean }
       list_team_directory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           full_name: string
           id: string

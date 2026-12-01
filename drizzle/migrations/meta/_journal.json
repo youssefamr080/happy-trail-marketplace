@@ -78,6 +78,13 @@
       "when": 1795860112619,
       "tag": "0010_secure_certificates_directory_and_passkey_challenges",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796130286962,
+      "tag": "0011_restrict_role_and_team_checks_to_self",
+      "breakpoints": true
     }
   ]
 }
