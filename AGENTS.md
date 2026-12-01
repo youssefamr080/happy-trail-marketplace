@@ -36,7 +36,7 @@ use the editor.
 - Receiving a purchase order is a DB trigger that inserts a receive movement — never add stock from client code separately.
 - Sales invoices deduct stock through the `create_sale_invoice` SQL function (one `issue` movement per line); never write `parts.quantity` or `sale_invoice_lines` from client code, and never trust client totals — the function recomputes them.
 - Stock/certificate status is derived in SQL views (`parts_view`, `certificates_view`), not stored — always current, no cron needed; `src/lib/alerts.ts` mirrors the rules for UI and tests.
-- Roles live in `user_roles` (admin / storekeeper / viewer) checked by `has_role` / `can_manage_stock` / `is_team_member` in RLS; first signup becomes admin, profiles are self-or-admin, and app_settings are admin-only.
+- Roles live in `user_roles` (admin / storekeeper / viewer) checked by `has_role` / `can_manage_stock` / `is_team_member` in RLS; new accounts always start as viewer (no automatic first-user admin bootstrap), profiles are self-or-admin, and app_settings are admin-only.
 - The permanent owner admin is locked in `app_settings.owner_user_id` with DB triggers (`trg_protect_owner_setting`, `trg_protect_owner_role`) and server checks blocking deletion, role changes, or password resets by other admins.
 - Fingerprint / Face ID login uses WebAuthn Passkeys verified with Web Crypto (`src/lib/webauthn.server.ts`, `passkey_credentials`, `passkey_challenges`) and exchanges a verified assertion for a one-time Supabase Auth session via `verifyOtp`.
 - Consume passkey challenges with a single filtered DELETE RETURNING and compare-and-swap credential counters before issuing sessions; concurrent requests must not replay one assertion.

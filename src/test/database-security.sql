@@ -40,4 +40,12 @@ SELECT 'has_role restricts checks to auth.uid()',
   pg_get_functiondef('public.has_role(uuid, public.app_role)'::regprocedure) ILIKE '%_user_id = auth.uid()%'
 UNION ALL
 SELECT 'is_team_member restricts checks to auth.uid()',
-  pg_get_functiondef('public.is_team_member(uuid)'::regprocedure) ILIKE '%_user_id = auth.uid()%';
+  pg_get_functiondef('public.is_team_member(uuid)'::regprocedure) ILIKE '%_user_id = auth.uid()%'
+UNION ALL
+SELECT 'handle_new_user never auto-grants admin role',
+  pg_get_functiondef('public.handle_new_user()'::regprocedure) NOT ILIKE '%''admin''%'
+  AND pg_get_functiondef('public.handle_new_user()'::regprocedure) NOT ILIKE '%owner_user_id%'
+UNION ALL
+SELECT 'handle_new_user cannot be invoked by anon or authenticated',
+  NOT has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.handle_new_user()', 'EXECUTE');
