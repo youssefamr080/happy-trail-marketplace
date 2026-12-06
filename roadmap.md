@@ -26,6 +26,7 @@
 - [x] Per-item variable discount % on sales invoices (cart, summary, DB calculation, print view)
 - [x] Employee certificates as PDF or Word (.docx/.doc) with deep search outside and inside file contents
 - [x] In-app notepad & reminders (with optional day/date or without date)
+- [x] Landing page at `/` (app overview + sign-in call to action) instead of a bare redirect to the dashboard
 - [ ] Internal team chat between employees inside the app
 - [ ] WhatsApp Business integration: connect WhatsApp number, map employee WhatsApp numbers, and receive orders/requests inside the app
 
